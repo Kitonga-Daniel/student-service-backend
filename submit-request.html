@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal</title>
+    <script>
+        // Security Check for Students
+        if (localStorage.getItem('role') !== 'student') {
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        :root { --primary-color: #4a90e2; --bg-color: #f5f7fa; --text-color: #333; --card-bg: #fff; --border-color: #e4e7eb; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; padding: 30px 20px; }
+        h1 { text-align: center; color: var(--primary-color); margin-bottom: 30px; }
+        .card { background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 25px; margin-bottom: 25px; }
+        .card h3 { margin-top: 0; margin-bottom: 20px; color: #2c3e50; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; }
+        input[type="text"], input[type="password"], input[type="file"] { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-size: 16px; transition: 0.3s; }
+        input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--primary-color); }
+        button { background-color: var(--primary-color); color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 6px; cursor: pointer; width: 100%; transition: 0.3s; }
+        button:hover { background-color: #357abd; }
+        button:disabled { background-color: #a0c4eb; cursor: not-allowed; }
+        ul { list-style-type: none; padding: 0; margin: 0; }
+        li { padding: 15px; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 10px; background-color: #fafbfc; }
+        .req-title { font-size: 18px; font-weight: 600; color: #2c3e50; margin-bottom: 5px; }
+        .req-desc { color: #555; margin-bottom: 10px; }
+        .req-meta { font-size: 13px; color: #888; display: flex; justify-content: space-between; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; display: inline-block; margin-left: 10px; vertical-align: middle; }
+        .badge-pending { background-color: #f39c12; }
+        .badge-in-progress { background-color: #3498db; }
+        .badge-completed { background-color: #1abc9c; }
+        .badge-not-solved { background-color: #e74c3c; }
+        .badge-resolved { background-color: #2ecc71; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { width: auto; background-color: #e74c3c; }
+        .logout-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Student Portal</h1>
+        
+        <!-- Profile Section -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <div id="profileInitial" style="background-color: var(--primary-color); color: white; width: 80px; height: 80px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 36px; font-weight: bold; overflow: hidden; margin-bottom: 15px;">
+                ?
+            </div>
+            <div style="color: #555; font-size: 16px; margin-bottom: 15px;">
+                <strong>Username:</strong> <span id="profileUsername">...</span><br>
+                <strong style="margin-top: 5px; display: inline-block;">Role:</strong> <span id="profileRole" style="text-transform: capitalize;">...</span>
+            </div>
+            <button onclick="toggleEditProfile()" style="width: auto; padding: 8px 16px; font-size: 14px; border-radius: 4px;">Edit Profile</button>
+        </div>
+
+        <!-- Edit Profile Form (Hidden by default) -->
+        <div class="card" id="editProfileCard" style="display: none;">
+            <h3>Edit Profile</h3>
+            <label style="font-size: 14px; color: #555;">New Username (leave blank to keep current):</label>
+            <input type="text" id="editUsername" placeholder="New Username">
+            <label style="font-size: 14px; color: #555;">New Password (leave blank to keep current):</label>
+            <input type="password" id="editPassword" placeholder="New Password">
+            <label style="font-size: 14px; color: #555;">Profile Image:</label>
+            <input type="file" id="editImage" accept="image/*">
+            
+            <button type="button" onclick="saveProfile()" id="saveProfileBtn">Save Changes</button>
+        </div>
+
+        <div class="card">
+            <h3>Submit a New Request</h3>
+            <input type="text" id="title" placeholder="Request Title">
+            <select id="category" style="width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-size: 16px;">
+                <option value="General">General</option>
+                <option value="Mentorship">Mentorship</option>
+                <option value="Infrastructure">Infrastructure</option>
+            </select>
+            <input type="text" id="description" placeholder="Description">
+            <button type="button" id="submitBtn" onclick="submitRequest()">Submit Request</button>
+        </div>
+
+        <div class="card">
+            <h3>My Request History</h3>
+            <ul id="requestList"></ul>
+        </div>
+        
+        <button type="button" class="logout-btn" style="width: 100%; margin-top: 10px;" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        async function submitRequest() {
+            const titleInput = document.getElementById('title');
+            const categoryInput = document.getElementById('category');
+            const descriptionInput = document.getElementById('description');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const response = await fetch('http://localhost:5000/api/requests', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                },
+                body: JSON.stringify({
+                    title: titleInput.value,
+                    description: descriptionInput.value,
+                    category: categoryInput.value
+                })
+            });
+
+            if (response.status === 201) {
+                titleInput.value = '';
+                descriptionInput.value = '';
+                loadRequests();
+            } else {
+                alert('Failed to submit request.');
+            }
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Request';
+        }
+
+        async function verifyIssue(id, verificationStatus) {
+            try {
+                const payload = { studentVerification: verificationStatus };
+                // Automatically change the overall status so Staff & Admin see it
+                if (verificationStatus === 'not_resolved') {
+                    payload.status = 'Not Solved';
+                } else if (verificationStatus === 'resolved') {
+                    payload.status = 'Resolved';
+                }
+                const response = await fetch(`http://localhost:5000/api/requests/${id}`, {
+                    method: 'PATCH',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) loadRequests(); 
+                else alert('Failed to submit verification.');
+            } catch (error) {
+                alert('An error occurred while verifying.');
+            }
+        }
+
+        async function loadRequests() {
+            const response = await fetch('http://localhost:5000/api/requests', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            const requests = await response.json();
+            const requestList = document.getElementById('requestList');
+            requestList.innerHTML = ''; 
+            
+            requests.forEach(req => {
+                const li = document.createElement('li');
+                const timeStr = new Date(req.createdAt).toLocaleString();
+                const currentStatus = req.status || 'Pending';
+                let badgeClass = 'badge-pending';
+                if (currentStatus === 'In Progress') badgeClass = 'badge-in-progress';
+                else if (currentStatus === 'Completed') badgeClass = 'badge-completed';
+                else if (currentStatus === 'Not Solved') badgeClass = 'badge-not-solved';
+                else if (currentStatus === 'Resolved') badgeClass = 'badge-resolved';
+                
+                let staffInfo = '';
+                if (currentStatus === 'In Progress' && req.assignedStaffId) {
+                    staffInfo = `<div style="margin-top: 10px; padding: 10px; background-color: #e8f4f8; border-radius: 4px; font-size: 14px; color: #2c3e50;">
+                        <strong>Note:</strong> Your issue is now being handled by ${req.assignedStaffId.fullName || req.assignedStaffId.username} (${req.assignedStaffId.phoneNumber || 'N/A'}).
+                    </div>`;
+                }
+
+                let verificationHtml = '';
+                if (currentStatus === 'Completed') {
+                    if (req.studentVerification === 'unconfirmed') {
+                        verificationHtml = `
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
+                                <p style="font-size: 14px; margin-bottom: 8px; color: #333;"><strong>Was this issue resolved?</strong></p>
+                                <button onclick="verifyIssue('${req._id}', 'resolved')" style="width: auto; padding: 6px 12px; font-size: 13px; background-color: #2ecc71;">Confirm Resolved</button>
+                                <button onclick="verifyIssue('${req._id}', 'not_resolved')" style="width: auto; padding: 6px 12px; font-size: 13px; background-color: #e74c3c; margin-left: 10px;">Issue Not Solved</button>
+                            </div>
+                        `;
+                    } else {
+                        const vColor = req.studentVerification === 'resolved' ? '#2ecc71' : '#e74c3c';
+                        const vText = req.studentVerification === 'resolved' ? 'Resolved' : 'Not Solved';
+                        verificationHtml = `
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color); font-size: 14px;">
+                                <strong>Your Verification:</strong> <span style="color: ${vColor}; font-weight: bold;">${vText}</span>
+                            </div>
+                        `;
+
+
+
+                    }
+                }
+
+                li.innerHTML = `
+                    <div class="req-title">
+                        ${req.title} <span class="badge ${badgeClass}">${currentStatus}</span>
+                    </div>
+                    <div class="req-desc">
+                        <div style="margin-bottom: 5px;"><strong>Category:</strong> ${req.category || 'General'}</div>
+                        <div>${req.description}</div>
+                    </div>
+                    <div class="req-meta">
+                        <span><strong>Student:</strong> ${req.studentName}</span>
+                        <span>${timeStr}</span>
+                    </div>
+                    ${staffInfo}
+                    ${verificationHtml}
+                `;
+                requestList.appendChild(li);
+            });
+        }
+
+        function toggleEditProfile() {
+            const card = document.getElementById('editProfileCard');
+            card.style.display = card.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Fetches profile from the server
+        async function loadProfile() {
+            const response = await fetch('http://localhost:5000/api/users/profile', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            if (response.ok) {
+                const user = await response.json();
+                document.getElementById('profileUsername').textContent = user.username;
+                document.getElementById('profileRole').textContent = user.role;
+                
+                const avatarDiv = document.getElementById('profileInitial');
+                if (user.profileImage) {
+                    avatarDiv.innerHTML = `<img src="${user.profileImage}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                } else {
+                    avatarDiv.innerHTML = user.username.charAt(0).toUpperCase();
+                }
+            }
+        }
+
+        // Saves profile changes
+        async function saveProfile() {
+            const saveBtn = document.getElementById('saveProfileBtn');
+            
+            try {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+                
+                const newUsername = document.getElementById('editUsername').value;
+                const newPassword = document.getElementById('editPassword').value;
+                const fileInput = document.getElementById('editImage');
+                
+                let profileImage = undefined;
+                // Convert selected local image to a Base64 string
+                if (fileInput.files && fileInput.files[0]) {
+                    const file = fileInput.files[0];
+                    
+                    // CRITICAL: Check file size (Limit to 5MB)
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('Image is too large! Please choose a file smaller than 5MB.');
+                        return; // Stop the function here
+                    }
+
+                    const reader = new FileReader();
+                    profileImage = await new Promise((resolve, reject) => {
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                const payload = {};
+                if (newUsername) payload.username = newUsername;
+                if (newPassword) payload.password = newPassword;
+                if (profileImage !== undefined) payload.profileImage = profileImage;
+
+                console.log('Sending payload:', payload);
+
+                const response = await fetch('http://localhost:5000/api/users/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+                    body: JSON.stringify(payload)
+                });
+
+                // Safely parse JSON to prevent silent crashes if the server sends HTML errors
+                let data;
+                if (response.headers.get('content-type')?.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = { error: 'Payload rejected by server. Image may still be too large.' };
+                }
+                
+                console.log('Server response:', data);
+
+                if (response.ok) {
+                    alert('Profile updated successfully!');
+                    document.getElementById('editUsername').value = '';
+                    document.getElementById('editPassword').value = '';
+                    fileInput.value = '';
+                    toggleEditProfile();
+                    loadProfile();
+                } else {
+                    alert(data.error || 'Failed to update profile');
+                }
+            } catch (err) {
+                console.error('Detailed Error:', err);
+                alert('An error occurred while saving. Check console for details.');
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+                }
+            }
+        }
+
+    async function logout() {
+        await fetch('http://localhost:5000/api/auth/logout', { method: 'POST' });
+            localStorage.removeItem('role');
+            window.location.href = 'login.html';
+        }
+
+        loadProfile();
+        loadRequests();
+
+        // Real-time indication: Poll for changes every 5 seconds so student sees updates automatically
+        setInterval(loadRequests, 5000);
+
+        // --- Auto-Logout on Inactivity ---
+        let inactivityTimer;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                alert('You have been logged out due to inactivity.');
+                logout();
+            }, 15 * 60 * 1000); // 15 minutes
+        }
+        ['mousemove', 'keydown', 'click', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, resetInactivityTimer);
+        });
+        resetInactivityTimer();
+    </script>
+</body>
+</html>

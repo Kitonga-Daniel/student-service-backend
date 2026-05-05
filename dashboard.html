@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Service Requests Dashboard</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f5f7fa;
+            --text-color: #333;
+            --card-bg: #fff;
+            --border-color: #e4e7eb;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 30px 20px;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s ease;
+        }
+        button:hover {
+            background-color: #357abd;
+        }
+        button:disabled {
+            background-color: #a0c4eb;
+            cursor: not-allowed;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+        li {
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 10px;
+            background-color: #fafbfc;
+        }
+        .req-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .req-desc {
+            color: #555;
+            margin-bottom: 10px;
+        }
+        .req-meta {
+            font-size: 13px;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+        }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+        .badge-pending { background-color: #f39c12; }
+        .badge-in-progress { background-color: #3498db; }
+        .badge-completed { background-color: #2ecc71; }
+        
+        .req-actions {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .req-actions select {
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logout-btn {
+            width: auto;
+            background-color: #e74c3c;
+        }
+        .logout-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Student Service Requests</h1>
+        
+        <div class="card">
+            <h3>Submit a New Request</h3>
+            <input type="text" id="title" placeholder="Request Title">
+            <input type="text" id="description" placeholder="Description">
+            <input type="text" id="studentName" placeholder="Student Name">
+            <button type="button" id="submitBtn" onclick="submitRequest()">Submit Request</button>
+        </div>
+
+        <div class="card">
+            <h3>All Requests</h3>
+            <ul id="requestList"></ul>
+        </div>
+        
+        <button type="button" class="logout-btn" style="width: 100%; margin-top: 10px;" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        // Submits a new request to the database
+        async function submitRequest() {
+            const titleInput = document.getElementById('title');
+            const descriptionInput = document.getElementById('description');
+            const studentNameInput = document.getElementById('studentName');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            // Provide visual feedback by disabling the button and changing text
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const response = await fetch('http://localhost:5000/api/requests', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: titleInput.value,
+                    description: descriptionInput.value,
+                    studentName: studentNameInput.value
+                })
+            });
+
+            // CRITICAL: Clear forms and reload if successful
+            if (response.status === 201) {
+                titleInput.value = '';
+                descriptionInput.value = '';
+                studentNameInput.value = '';
+                
+                loadRequests(); // Refresh the DOM without reloading the page
+            } else {
+                alert('Failed to submit request.');
+            }
+            
+            // Re-enable the button once complete
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Request';
+        }
+
+        // Updates the status of a request via PATCH
+        async function updateStatus(id, newStatus) {
+            try {
+                const response = await fetch(`http://localhost:5000/api/requests/${id}`, {
+                    method: 'PATCH',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (response.ok) {
+                    loadRequests(); // Instantly refresh the UI without reloading
+                } else {
+                    alert('Failed to update status.');
+                }
+            } catch (error) {
+                alert('An error occurred while updating the status.');
+            }
+        }
+
+        // Fetches all requests and populates the UL tag
+        async function loadRequests() {
+            const response = await fetch('http://localhost:5000/api/requests', {
+                headers: {
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                }
+            });
+            const requests = await response.json();
+            console.log("Fetched requests from server:", requests);
+            
+            const requestList = document.getElementById('requestList');
+            requestList.innerHTML = ''; // Clear current list 
+            
+            requests.forEach(req => {
+                const li = document.createElement('li');
+                const timeStr = new Date(req.createdAt).toLocaleString();
+                
+                // Pick the right CSS color class based on the status
+                const currentStatus = req.status || 'Pending';
+                let badgeClass = 'badge-pending';
+                if (currentStatus === 'In Progress') badgeClass = 'badge-in-progress';
+                else if (currentStatus === 'Completed') badgeClass = 'badge-completed';
+                
+                li.innerHTML = `
+                    <div class="req-title">
+                        <span class="badge ${badgeClass}">${currentStatus}</span>
+                    </div>
+                    <div class="req-desc">${req.description}</div>
+                    <div class="req-meta">
+                        <span><strong>Student:</strong> ${req.studentName}</span>
+                        <span>${timeStr}</span>
+                    </div>
+                    <div class="req-actions">
+                        <label>Update Status:</label>
+                        <select onchange="updateStatus('${req._id}', this.value)">
+                            <option value="Pending" ${currentStatus === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="In Progress" ${currentStatus === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Completed" ${currentStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                        </select>
+                    </div>
+                `;
+                requestList.appendChild(li);
+            });
+        }
+
+        // Logs out the admin by clearing the token
+        async function logout() {
+            await fetch('http://localhost:5000/api/auth/logout', { method: 'POST' });
+            window.location.href = 'login.html';
+        }
+
+        // Automatically load existing requests when the page loads
+        loadRequests();
+
+        // --- Auto-Logout on Inactivity ---
+        let inactivityTimer;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                alert('You have been logged out due to inactivity.');
+                logout();
+            }, 15 * 60 * 1000); // 15 minutes
+        }
+        ['mousemove', 'keydown', 'click', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, resetInactivityTimer);
+        });
+        resetInactivityTimer();
+    </script>
+</body>
+</html>

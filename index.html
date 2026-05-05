@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Service Portal</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Font Awesome for modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="loader-overlay" style="display:none;"><div class="double-spinner"></div></div>
+    
+    <header class="hero">
+        <div class="hero-overlay"></div>
+        
+        <nav class="top-nav">
+            <a href="#about" class="nav-link">About Us</a>
+            <a href="#contact" class="nav-link">Contact Us</a>
+            <a href="register.html" class="btn btn-primary">Register Account</a>
+            <a href="login.html?role=admin" class="btn btn-primary">Admin Login</a>
+            <a href="login.html?role=staff" class="btn btn-primary">Staff Login</a>
+            <a href="login.html?role=student" class="btn btn-primary">Student Login</a>
+        </nav>
+
+        <div class="hero-content">
+            <h1>Student Service Portal</h1>
+            <p>Empowering Student Excellence</p>
+        </div>
+    </header>
+
+    <!-- About Us Section -->
+    <section id="about" class="info-section bg-light">
+        <div class="container">
+            <div class="about-header">
+                <h2 class="section-title">About Student Service System</h2>
+                <p class="tagline">Transforming the student experience through innovation and support.</p>
+            </div>
+            
+            <div class="about-grid">
+                <div class="about-text">
+                    <h3>Our Mission</h3>
+                    <p>At the Student Service System, our mission is to empower learners by cultivating an environment where academic focus and personal well-being thrive. We bridge the gap between students, faculty, and administration to deliver seamless campus services, proactive mentorship, and rapid resolution of everyday challenges. By integrating innovative technology with dedicated support, we ensure that every student has the resources they need to excel both inside and outside the classroom.</p>
+                    
+                    <ul class="core-values">
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <div>
+                                <strong>Academic Excellence</strong>
+                                <span>Maintaining the best reading and study environments.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <i class="fa-solid fa-circle-check"></i>
+                            <div>
+                                <strong>Student Wellbeing</strong>
+                                <span>Ensuring rapid response to all student issues and mentorship needs.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="about-image">
+                    <img src="https://images.unsplash.com/photo-1521587760476-6c12a4b040da?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Modern University Library">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Us Section -->
+    <section id="contact" class="info-section">
+        <div class="container">
+            <h2 class="section-title">Contact Us</h2>
+            <div class="contact-grid">
+                <!-- Left Column: Feedback Form -->
+                <div class="contact-form-card">
+                    <h3>Send us a Message</h3>
+                    <form id="contactForm">
+                        <div class="form-row">
+                            <input type="text" id="contactFirstName" placeholder="First Name" required>
+                            <input type="text" id="contactLastName" placeholder="Last Name" required>
+                        </div>
+                        <div class="form-row">
+                            <input type="email" id="contactEmail" placeholder="Email" required>
+                            <input type="tel" id="contactPhone" placeholder="Phone Number">
+                        </div>
+                        <textarea id="contactMessage" placeholder="Message" rows="5" required></textarea>
+                        <button type="submit" id="contactSubmitBtn" class="btn btn-primary btn-block">Send Message</button>
+                    </form>
+                </div>
+                
+                <!-- Right Column: Contact Info -->
+                <div class="contact-info-area">
+                    <h3>Contact Information</h3>
+                    <p>If you need immediate assistance or wish to escalate a delayed request, please reach out directly.</p>
+                    <ul class="new-contact-list">
+                        <li>
+                            <div class="icon-circle"><i class="fa-solid fa-user"></i></div>
+                            <div><strong>Admin</strong><span>Kitonga Daniel</span></div>
+                        </li>
+                        <li>
+                            <div class="icon-circle"><i class="fa-solid fa-phone"></i></div>
+                            <div><strong>Phone</strong><span>+254 703 396 161</span></div>
+                        </li>
+                        <li>
+                            <div class="icon-circle"><i class="fa-solid fa-envelope"></i></div>
+                            <div><strong>Email</strong><span>kitongadaniel02@gmail.com</span></div>
+                        </li>
+                        <li>
+                            <div class="icon-circle"><i class="fa-solid fa-location-dot"></i></div>
+                            <div><strong>Address</strong><span>Bungoma, Kenya</span></div>
+                        </li>
+                    </ul>
+                    <div class="social-links">
+                        <a href="#" class="icon-circle social-icon" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+                        <a href="#" class="icon-circle social-icon" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Global Loader Logic
+        function showLoader() {
+            const loader = document.getElementById('loader-overlay');
+            if (loader) loader.style.display = 'flex';
+        }
+        function hideLoader() {
+            const loader = document.getElementById('loader-overlay');
+            if (loader) loader.style.display = 'none';
+        }
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) hideLoader();
+        });
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('a');
+            if (link && link.href && link.href.includes('.html') && !link.href.includes('#') && link.target !== '_blank') {
+                showLoader();
+            }
+        });
+
+        document.getElementById('contactForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('contactSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            
+            showLoader();
+            
+            const payload = {
+                firstName: document.getElementById('contactFirstName').value,
+                lastName: document.getElementById('contactLastName').value,
+                email: document.getElementById('contactEmail').value,
+                phoneNumber: document.getElementById('contactPhone').value,
+                message: document.getElementById('contactMessage').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    alert('Thank you for your feedback, Kitonga Daniel will get back to you shortly!');
+                    document.getElementById('contactForm').reset();
+                } else {
+                    alert('Failed to send message. Please try again later.');
+                }
+            } catch (error) {
+                alert('An error occurred. Please try again.');
+            } finally {
+                hideLoader();
+                btn.disabled = false;
+                btn.textContent = 'Send Message';
+            }
+        });
+    </script>
+</body>
+</html>

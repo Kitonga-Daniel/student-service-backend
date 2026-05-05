@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard</title>
+    <script>
+        // Security Check for Staff
+        if (localStorage.getItem('role') !== 'staff') {
+            window.location.href = 'login.html';
+        }
+    </script>
+    <style>
+        :root { --primary-color: #4a90e2; --bg-color: #f5f7fa; --text-color: #333; --card-bg: #fff; --border-color: #e4e7eb; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; padding: 30px 20px; }
+        h1 { text-align: center; color: var(--primary-color); margin-bottom: 30px; }
+        .card { background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 25px; margin-bottom: 25px; }
+        .card h3 { margin-top: 0; margin-bottom: 20px; color: #2c3e50; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; }
+        input[type="text"], input[type="password"], input[type="file"] { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-size: 16px; transition: 0.3s; }
+        input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--primary-color); }
+        button { background-color: var(--primary-color); color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #357abd; }
+        button:disabled { background-color: #a0c4eb; cursor: not-allowed; }
+        ul { list-style-type: none; padding: 0; margin: 0; }
+        li { padding: 15px; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 10px; background-color: #fafbfc; }
+        .req-title { font-size: 18px; font-weight: 600; color: #2c3e50; margin-bottom: 5px; }
+        .req-desc { color: #555; margin-bottom: 10px; }
+        .req-meta { font-size: 13px; color: #888; display: flex; justify-content: space-between; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; display: inline-block; margin-left: 10px; vertical-align: middle; }
+        .badge-pending { background-color: #f39c12; }
+        .badge-in-progress { background-color: #3498db; }
+        .badge-completed { background-color: #1abc9c; }
+        .badge-not-solved { background-color: #e74c3c; }
+        .badge-resolved { background-color: #2ecc71; }
+        .req-actions { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+        .req-actions select { padding: 6px; border-radius: 4px; border: 1px solid var(--border-color); font-size: 14px; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background-color: #e74c3c; }
+        .logout-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Staff Dashboard</h1>
+        <h2 id="staffGreeting" style="text-align: center; color: var(--primary-color); margin-bottom: 30px;">Welcome! You are logged in as Staff.</h2>
+        
+        <!-- Profile Section -->
+        <div class="card" style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <div id="profileInitial" style="background-color: var(--primary-color); color: white; width: 80px; height: 80px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 36px; font-weight: bold; overflow: hidden; margin-bottom: 15px;">
+                ?
+            </div>
+            <div style="color: #555; font-size: 16px; margin-bottom: 15px;">
+                <strong>Username:</strong> <span id="profileUsername">...</span><br>
+                <strong style="margin-top: 5px; display: inline-block;">Role:</strong> <span id="profileRole" style="text-transform: capitalize;">...</span>
+                <strong style="margin-top: 5px; display: none;" id="specializationWrapper"><br>Specialization: <span id="profileSpecialization" style="color: var(--primary-color);">...</span></strong>
+            </div>
+            <button onclick="toggleEditProfile()" style="width: auto; padding: 8px 16px; font-size: 14px; border-radius: 4px;">Edit Profile</button>
+        </div>
+
+        <!-- Edit Profile Form (Hidden by default) -->
+        <div class="card" id="editProfileCard" style="display: none;">
+            <h3>Edit Profile</h3>
+            <label style="font-size: 14px; color: #555;">New Username (leave blank to keep current):</label>
+            <input type="text" id="editUsername" placeholder="New Username">
+            <label style="font-size: 14px; color: #555;">New Password (leave blank to keep current):</label>
+            <input type="password" id="editPassword" placeholder="New Password">
+            <label style="font-size: 14px; color: #555; display: none;" id="editSpecializationLabel">Specialization:</label>
+            <input type="text" id="editSpecialization" placeholder="Specialization" style="display: none; margin-bottom: 15px;">
+            <label style="font-size: 14px; color: #555;">Profile Image:</label>
+            <input type="file" id="editImage" accept="image/*">
+            
+            <button type="button" onclick="saveProfile()" id="saveProfileBtn">Save Changes</button>
+        </div>
+
+        <div class="card">
+            <h3>My Assigned Tasks</h3>
+            <ul id="requestList"></ul>
+        </div>
+        
+        <button type="button" class="logout-btn" style="width: 100%; margin-top: 10px;" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        async function updateStatus(id, newStatus) {
+            try {
+                const response = await fetch(`http://localhost:5000/api/requests/${id}`, {
+                    method: 'PATCH',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                if (response.ok) loadStaffTasks(); 
+                else alert('Failed to update status.');
+            } catch (error) {
+                alert('An error occurred while updating.');
+            }
+        }
+
+        async function loadStaffTasks() {
+            const response = await fetch('http://localhost:5000/api/staff/tasks', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            const tasks = await response.json();
+            const requestList = document.getElementById('requestList');
+            requestList.innerHTML = ''; 
+            
+            tasks.forEach(req => {
+                const li = document.createElement('li');
+                const timeStr = new Date(req.createdAt).toLocaleString();
+                const currentStatus = req.status || 'Pending';
+                let badgeClass = 'badge-pending';
+                if (currentStatus === 'In Progress') badgeClass = 'badge-in-progress';
+                else if (currentStatus === 'Completed') badgeClass = 'badge-completed';
+                else if (currentStatus === 'Not Solved') badgeClass = 'badge-not-solved';
+                else if (currentStatus === 'Resolved') badgeClass = 'badge-resolved';
+                
+                let staffMessage = '';
+                let actionButtons = '';
+
+                if (currentStatus === 'Resolved') {
+                    staffMessage = `
+                        <div style="margin-top: 10px; padding: 10px; background-color: #e8f8f5; border-radius: 4px; font-size: 14px; color: #27ae60;">
+                            <strong>Success:</strong> The student has confirmed this task is Resolved!
+                        </div>
+                    `;
+                    actionButtons = `
+                        <div class="req-actions">
+                            <button type="button" class="btn-secondary" onclick="alert('Viewing details for student: ${req.studentName}')" style="width: 100%; padding: 8px; font-size: 13px;">View Student Details</button>
+                        </div>
+                    `;
+                } else if (currentStatus === 'Completed') {
+                    staffMessage = `
+                        <div style="margin-top: 10px; padding: 10px; background-color: #fcf3cf; border-radius: 4px; font-size: 14px; color: #f39c12;">
+                            <strong>Status:</strong> Marked as Solved. Waiting for student to confirm.
+                        </div>
+                    `;
+                    actionButtons = `
+                        <div class="req-actions">
+                            <button type="button" class="btn-secondary" onclick="alert('Viewing details for student: ${req.studentName}')" style="width: 100%; padding: 8px; font-size: 13px;">View Student Details</button>
+                        </div>
+                    `;
+                } else if (currentStatus === 'Not Solved') {
+                    staffMessage = `
+                        <div style="margin-top: 10px; padding: 10px; background-color: #fce4e4; border-radius: 4px; font-size: 14px; color: #c0392b;">
+                            <strong>Alert:</strong> The student marked this task as NOT SOLVED. Please proceed to resolve.
+                        </div>
+                    `;
+                    actionButtons = `
+                        <div class="req-actions">
+                            <button type="button" onclick="updateStatus('${req._id}', 'In Progress')" style="width: 100%; padding: 8px; font-size: 13px; margin-bottom: 5px;">Update Status: In Progress</button>
+                            <button type="button" onclick="updateStatus('${req._id}', 'Completed')" style="width: 100%; padding: 8px; font-size: 13px;">Update Status: Solved</button>
+                            <button type="button" class="btn-secondary" onclick="alert('Viewing details for student: ${req.studentName}')" style="width: 100%; padding: 8px; font-size: 13px; margin-top: 5px;">View Student Details</button>
+                        </div>
+                    `;
+                } else {
+                    staffMessage = `
+                        <div style="margin-top: 10px; padding: 10px; background-color: #fcf8e3; border-radius: 4px; font-size: 14px; color: #8a6d3b;">
+                            <strong>Notification:</strong> You have been assigned this task by the Admin. Please proceed to solve.
+                        </div>
+                    `;
+                    actionButtons = `
+                        <div class="req-actions">
+                            ${currentStatus === 'Pending' ? `<button type="button" onclick="updateStatus('${req._id}', 'In Progress')" style="width: 100%; padding: 8px; font-size: 13px; margin-bottom: 5px;">Update Status: In Progress</button>` : ''}
+                            <button type="button" onclick="updateStatus('${req._id}', 'Completed')" style="width: 100%; padding: 8px; font-size: 13px;">Update Status: Solved</button>
+                            <button type="button" class="btn-secondary" onclick="alert('Viewing details for student: ${req.studentName}')" style="width: 100%; padding: 8px; font-size: 13px; margin-top: 5px;">View Student Details</button>
+                        </div>
+                    `;
+                }
+
+                li.innerHTML = `
+                    <span class="badge badge-admin">Assigned by Admin</span>
+                    <div class="req-title">
+                        ${req.title} 
+                    </div>
+                    <div style="font-size: 13px; color: #555; margin-bottom: 10px;"><strong>Category:</strong> ${req.category || 'General'}</div>
+                    <div class="req-desc">
+                        <div>${req.description}</div>
+                    </div>
+                    <div class="req-meta">
+                        <span><strong>Student Name:</strong> ${req.studentName}</span>
+                        <span><strong>Status:</strong> <span class="badge ${badgeClass}" style="margin-left:0;">${currentStatus}</span></span>
+                        <span><strong>Reported:</strong> ${timeStr}</span>
+                    </div>
+                    ${staffMessage}
+                    ${actionButtons}
+                `;
+                requestList.appendChild(li);
+            });
+        }
+
+    async function logout() {
+        await fetch('http://localhost:5000/api/auth/logout', { method: 'POST' });
+            localStorage.removeItem('role');
+            window.location.href = 'login.html';
+        }
+
+        function toggleEditProfile() {
+            const card = document.getElementById('editProfileCard');
+            card.style.display = card.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Fetches profile from the server
+        async function loadProfile() {
+            const response = await fetch('http://localhost:5000/api/users/profile', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            if (response.ok) {
+                const user = await response.json();
+                document.getElementById('profileUsername').textContent = user.username;
+                document.getElementById('profileRole').textContent = user.role;
+                
+                document.getElementById('staffGreeting').textContent = `Welcome, ${user.fullName || user.username}! You are logged in as Staff.`;
+
+                if (user.role === 'staff') {
+                    document.getElementById('specializationWrapper').style.display = 'inline-block';
+                    document.getElementById('profileSpecialization').textContent = user.specialization || 'Not Specified';
+                    document.getElementById('editSpecializationLabel').style.display = 'block';
+                    document.getElementById('editSpecialization').style.display = 'block';
+                }
+                
+                const avatarDiv = document.getElementById('profileInitial');
+                if (user.profileImage) {
+                    avatarDiv.innerHTML = `<img src="${user.profileImage}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                } else {
+                    avatarDiv.innerHTML = user.username.charAt(0).toUpperCase();
+                }
+            }
+        }
+
+        // Saves profile changes
+        async function saveProfile() {
+            const saveBtn = document.getElementById('saveProfileBtn');
+            
+            try {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+                
+                const newUsername = document.getElementById('editUsername').value;
+                const newPassword = document.getElementById('editPassword').value;
+                const newSpecialization = document.getElementById('editSpecialization').value;
+                const fileInput = document.getElementById('editImage');
+                
+                let profileImage = undefined;
+                if (fileInput.files && fileInput.files[0]) {
+                    const file = fileInput.files[0];
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('Image is too large! Please choose a file smaller than 5MB.');
+                        return;
+                    }
+                    const reader = new FileReader();
+                    profileImage = await new Promise((resolve, reject) => {
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                }
+
+                const payload = {};
+                if (newUsername) payload.username = newUsername;
+                if (newPassword) payload.password = newPassword;
+                if (newSpecialization) payload.specialization = newSpecialization;
+                if (profileImage !== undefined) payload.profileImage = profileImage;
+
+                const response = await fetch('http://localhost:5000/api/users/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+                    body: JSON.stringify(payload)
+                });
+
+                let data;
+                if (response.headers.get('content-type')?.includes('application/json')) data = await response.json();
+                else data = { error: 'Payload rejected by server. Image may still be too large.' };
+
+                if (response.ok) {
+                    alert('Profile updated successfully!');
+                    document.getElementById('editUsername').value = '';
+                    document.getElementById('editPassword').value = '';
+                    fileInput.value = '';
+                    toggleEditProfile();
+                    loadProfile();
+                } else {
+                    alert(data.error || 'Failed to update profile');
+                }
+            } catch (err) {
+                console.error('Detailed Error:', err);
+                alert('An error occurred while saving. Check console for details.');
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save Changes';
+                }
+            }
+        }
+
+        loadProfile();
+        loadStaffTasks();
+
+        // Real-time indication: Poll for new assignments/status changes every 5 seconds
+        setInterval(loadStaffTasks, 5000);
+
+        // --- Auto-Logout on Inactivity ---
+        let inactivityTimer;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                alert('You have been logged out due to inactivity.');
+                logout();
+            }, 15 * 60 * 1000); // 15 minutes
+        }
+        ['mousemove', 'keydown', 'click', 'scroll'].forEach(evt => {
+            document.addEventListener(evt, resetInactivityTimer);
+        });
+        resetInactivityTimer();
+    </script>
+</body>
+</html>

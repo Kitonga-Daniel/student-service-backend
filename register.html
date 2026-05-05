@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Account</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f5f7fa;
+            --text-color: #333;
+            --card-bg: #fff;
+            --border-color: #e4e7eb;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 {
+            color: var(--primary-color);
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #357abd; }
+
+        button:disabled { background-color: #a0c4eb; cursor: not-allowed; }
+        .login-link {
+            display: block;
+            margin-top: 15px;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .login-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2>Create an Account</h2>
+        <form id="registerForm">
+            <select id="role" onchange="toggleStaffFields()">
+                <option value="student">Student</option>
+                <option value="staff">Staff</option>
+                <option value="admin">Admin</option>
+            </select>
+            
+            <div id="standardFields">
+                <input type="text" id="username" placeholder="Username">
+            </div>
+
+            <div id="staffFields" style="display: none; text-align: left;">
+                <input type="text" id="fullName" placeholder="Full Name" style="margin-bottom: 15px;">
+                <input type="text" id="phoneNumber" placeholder="Phone Number" style="margin-bottom: 15px;">
+                <input type="email" id="email" placeholder="Email Address" style="margin-bottom: 15px;">
+                <input type="text" id="specialization" placeholder="Specialization (e.g. Plumber, Mentor)" style="margin-bottom: 15px;">
+                <label style="font-size: 14px; color: #555;">Upload CV (PDF or Image):</label>
+                <input type="file" id="cvFile" accept=".pdf,image/*">
+            </div>
+
+            <input type="password" id="password" placeholder="Password">
+            <button type="button" onclick="registerUser()">Register</button>
+        </form>
+        <a href="login.html" class="login-link">Already have an account? Login here</a>
+    </div>
+
+    <script>
+        // Toggles the Staff fields based on the selected role
+        function toggleStaffFields() {
+            const roleSelect = document.getElementById('role');
+            const role = roleSelect.value;
+            
+            // Fully reset the form to clear old data
+            document.getElementById('registerForm').reset();
+            roleSelect.value = role; // Restore the chosen role
+
+            if (role === 'staff') {
+                document.getElementById('staffFields').style.display = 'block';
+                document.getElementById('standardFields').style.display = 'none';
+            } else {
+                document.getElementById('staffFields').style.display = 'none';
+                document.getElementById('standardFields').style.display = 'block';
+            }
+        }
+
+        async function registerUser() {
+            let usernameInput = document.getElementById('username').value;
+            const passwordInput = document.getElementById('password').value;
+            const roleInput = document.getElementById('role').value;
+            const fullNameInput = document.getElementById('fullName').value;
+            const phoneInput = document.getElementById('phoneNumber').value;
+            const emailInput = document.getElementById('email').value;
+            const specializationInput = document.getElementById('specialization').value;
+            const cvInput = document.getElementById('cvFile');
+            const registerBtn = document.querySelector('button');
+
+            // Dynamic validation and payload mapping
+            if (roleInput === 'staff') {
+                usernameInput = fullNameInput; // Use full name as the login username
+                if (!emailInput || !passwordInput || !fullNameInput || !specializationInput) {
+                    return alert('Please fill in all required staff fields');
+                }
+            } else {
+                if (!usernameInput || !passwordInput) {
+                    return alert('Please fill in all fields');
+                }
+            }
+
+            try {
+                registerBtn.disabled = true;
+                registerBtn.textContent = 'Registering...';
+
+                let cvUrl = undefined;
+                let finalFullName = undefined;
+                let finalPhoneNumber = undefined;
+                let finalEmail = undefined;
+                let finalSpecialization = undefined;
+                
+                // Handle Staff-specific fields
+                if (roleInput === 'staff') {
+                    finalFullName = fullNameInput;
+                    finalPhoneNumber = phoneInput;
+                    finalEmail = emailInput;
+                    finalSpecialization = specializationInput;
+                    if (cvInput.files && cvInput.files[0]) {
+                        const file = cvInput.files[0];
+                        
+                        // Limit CV file size to 5MB
+                        if (file.size > 5 * 1024 * 1024) {
+                            alert('CV is too large! Please choose a file smaller than 5MB.');
+                            registerBtn.disabled = false;
+                            registerBtn.textContent = 'Register';
+                            return;
+                        }
+                        
+                        const reader = new FileReader();
+                        cvUrl = await new Promise((resolve, reject) => {
+                            reader.onloadend = () => resolve(reader.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(file);
+                        });
+                    }
+                }
+
+                const response = await fetch('http://localhost:5000/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        username: usernameInput, 
+                        password: passwordInput,
+                        role: roleInput,
+                        fullName: finalFullName,
+                        phoneNumber: finalPhoneNumber,
+                        email: finalEmail,
+                        specialization: finalSpecialization,
+                        cvUrl: cvUrl
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.status === 201) {
+                    alert('Account created!');
+                    window.location.href = 'login.html';
+                } else {
+                    alert(data.error || 'Registration failed');
+                }
+            } catch (error) {
+                console.error('Registration Error:', error);
+                alert('An error occurred during registration.');
+            } finally {
+                registerBtn.disabled = false;
+                registerBtn.textContent = 'Register';
+            }
+        }
+    </script>
+</body>
+</html>
